@@ -100,6 +100,17 @@ OptMem sits in a growing agent-memory literature. The layers map to:
 - **Structural compression** — E2Mem (semantic-boundary-aware summary
   structure; Option A implemented here as prompt-level hints, Options
   B/C deferred pending measurement).
+- **Episodic evidence stores** — DeepTutor Dynamic Personal Memory
+  ([arXiv:2604.26962](https://arxiv.org/abs/2604.26962)): permissive
+  capture of every interaction into per-episode trace trees (session
+  summary → planning units → execution records), densely embedded and
+  queried through a small retrieval toolkit by specialized memory agents
+  that synthesize a derived profile. The interesting contrast: OptMem's
+  binary tree is a *compression* structure over durable facts, while a
+  trace forest is an *evidence* structure over episodic history — the two
+  can coexist (durable facts here, episodic evidence there) rather than
+  compete. Its permissive-capture/gated-synthesis split is also a
+  documented alternative to write-time admission gates.
 
 ## Repository layout
 
