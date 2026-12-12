@@ -1,6 +1,12 @@
-# OptMem
+# OptMem v2
 
 Permanent memory for AI agents. A 426-token prompt, a script, plug and play.
+
+> **This is a fork of [OptMem](https://github.com/VictorTaelin/OptMem) by
+> Victor Taelin**, extended with a protocol layer: derived FTS5 recall,
+> admission gates, provenance conventions, and boundary-aware summary
+> structure. See **[ARCHITECTURE.md](ARCHITECTURE.md)** for the design
+> rationale and evidence base.
 
 ![how OptMem works](anim/optmem.gif)
 

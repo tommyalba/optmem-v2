@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""memo-fts — derived FTS5 recall index over OptMem.
+
+OptMem (~/.optmem/memo) stays the canonical store. This builds a
+READ-ONLY derived index (memory-os local_memory.py: sqlite FTS5 +
+optional embedded Qdrant) so agents get BM25-style recall without a
+second writable memory store.
+
+  memo-fts sync                 export LOG.txt -> wiki/*.md -> FTS5 sync
+  memo-fts search <query> [-n N] [--semantic]
+  memo-fts status               index stats
+
+State: ~/.local/share/optmem-fts/ (wiki/ documents/ memory-index/).
+Never writes to ~/.optmem/memory. Sync is idempotent — unchanged
+memories are skipped by content hash inside local_memory.sync().
+Semantic mode needs EMBEDDING_API_BASE/KEY/MODEL/DIMS env; without
+them --semantic falls back to lexical with a warning.
+"""
+import importlib.util, json, os, re, sys
+
+ROOT = os.path.expanduser("~/.local/share/optmem-fts")
+_HERE = os.path.dirname(os.path.abspath(__file__))
+LM_PY = os.path.join(_HERE, "local_memory.py")
+if not os.path.exists(LM_PY):
+    LM_PY = os.path.join(ROOT, "local_memory.py")
+LOG = os.path.expanduser("~/.optmem/memory/LOG.txt")
+LINE_RE = re.compile(r"^#(\d+)\s+(\d{4}-\d{2}-\d{2})\s+(.*?)\s*$")
+
+
+def load_lm():
+    os.environ.setdefault("MEMORY_OS_LOCAL_ROOT", ROOT)
+    spec = importlib.util.spec_from_file_location("lm", LM_PY)
+    lm = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(lm)
+    return lm
+
+
+def slug(text):
+    return re.sub(r"[^a-z0-9]+", "-", text.lower())[:48].strip("-") or "mem"
+
+
+def export_wiki():
+    """LOG.txt -> wiki/{id:04d}-{slug}.md. Filename prefix = optmem id."""
+    wiki = os.path.join(ROOT, "wiki")
+    os.makedirs(wiki, exist_ok=True)
+    os.makedirs(os.path.join(ROOT, "documents"), exist_ok=True)
+    seen = set()
+    n = 0
+    for line in open(LOG):
+        m = LINE_RE.match(line.rstrip("\n"))
+        if not m:
+            continue
+        mid, date, text = int(m.group(1)), m.group(2), m.group(3)
+        seen.add(mid)
+        path = os.path.join(wiki, f"{mid:04d}-{slug(text)}.md")
+        body = f"---\nid: {mid}\ndate: {date}\n---\n\n{text}\n"
+        if os.path.exists(path):
+            if open(path).read() == body:
+                continue
+            os.remove(path)
+        with open(path, "w") as fh:
+            fh.write(body)
+        n += 1
+    # remove wiki files for ids no longer in LOG (append-only, rare)
+    for fn in os.listdir(wiki):
+        m = re.match(r"(\d+)-", fn)
+        if m and int(m.group(1)) not in seen:
+            os.remove(os.path.join(wiki, fn))
+    return n
+
+
+def cmd_sync(_args):
+    written = export_wiki()
+    lm = load_lm()
+    stats = lm.sync(lexical_only=True)
+    print(json.dumps({"written": written, "sync": stats}))
+
+
+def cmd_search(args):
+    lm = load_lm()
+    semantic = "--semantic" in args
+    limit = 10
+    if "-n" in args:
+        i = args.index("-n")
+        limit = int(args[i + 1])
+        args = args[:i] + args[i + 2:]
+    args = [a for a in args if a != "--semantic"]
+    q = " ".join(args).strip()
+    if not q:
+        print("usage: memo-fts search <query> [-n N] [--semantic]",
+              file=sys.stderr)
+        return 2
+    if semantic:
+        if not (os.environ.get("EMBEDDING_API_KEY")
+                or os.environ.get("OPENROUTER_API_KEY")):
+            print("memo-fts: no EMBEDDING_API_KEY — lexical only",
+                  file=sys.stderr)
+        else:
+            os.environ["MEMORY_OS_LOCAL_SEMANTIC_SEARCH"] = "1"
+    for r in lm.search(q, limit=limit):
+        m = re.match(r"wiki/(\d+)-", r.get("source", ""))
+        mid = f"#{int(m.group(1))}" if m else r.get("source", "?")
+        text = re.sub(r"\s+", " ", r.get("text", "")).strip()
+        print(f"{mid}  {text[:200]}")
+    return 0
+
+
+def cmd_status(_args):
+    lm = load_lm()
+    import sqlite3
+    db = os.path.join(ROOT, "memory-index", "sources.sqlite3")
+    if not os.path.exists(db):
+        print("memo-fts: no index — run: memo-fts sync")
+        return 1
+    con = sqlite3.connect(db)
+    n_chunks = con.execute("SELECT COUNT(*) FROM chunks").fetchone()[0]
+    n_files = con.execute("SELECT COUNT(*) FROM files").fetchone()[0]
+    sem = os.path.exists(os.path.join(ROOT, "memory-index", "qdrant"))
+    print(json.dumps({"files": n_files, "chunks": n_chunks,
+                      "semantic_index": sem,
+                      "root": ROOT}, indent=1))
+    return 0
+
+
+def main():
+    args = sys.argv[1:]
+    if not args or args[0] in ("-h", "--help", "help"):
+        print(__doc__)
+        return 0
+    cmd = {"sync": cmd_sync, "search": cmd_search,
+           "status": cmd_status}.get(args[0])
+    if not cmd:
+        print(f"memo-fts: unknown command {args[0]!r}", file=sys.stderr)
+        return 2
+    return cmd(args[1:]) or 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
