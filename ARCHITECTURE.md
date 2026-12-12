@@ -92,12 +92,12 @@ OptMem sits in a growing agent-memory literature. The layers map to:
   ([arXiv:2504.19413](https://arxiv.org/abs/2504.19413)); Zep/Graphiti
   temporal knowledge graphs
   ([arXiv:2501.13956](https://arxiv.org/abs/2501.13956)).
-- **Evidence-linked memory** — SoMem, BECOS (typed claims with
-  provenance and proposed/adopted/tested status), dsh-memory (layered
-  admission gates), MemoDroid (episodic/reflective/strategic layers),
-  MemoryBear (strength-decay forgetting), GistPilot (always-on gist +
+- **Evidence-linked memory** — SoMem ([arXiv:2611.11929](https://arxiv.org/abs/2611.11929)), BECOS ([arXiv:2611.40983](https://arxiv.org/abs/2611.40983): typed claims with
+  provenance and proposed/adopted/tested status), dsh-memory ([GitHub](https://github.com/FuRongJun-1999/dsh-memory): layered
+  admission gates), MemoDroid ([arXiv:2611.41444](https://arxiv.org/abs/2611.41444): episodic/reflective/strategic layers),
+  MemoryBear ([GitHub](https://github.com/SuanmoSuanyangTechnology/MemoryBear): strength-decay forgetting), GistPilot ([arXiv:2611.40860](https://arxiv.org/abs/2611.40860): always-on gist +
   gated retrieval).
-- **Structural compression** — E2Mem (semantic-boundary-aware summary
+- **Structural compression** — E2Mem ([arXiv:2612.05645](https://arxiv.org/abs/2612.05645): semantic-boundary-aware summary
   structure; Option A implemented here as prompt-level hints, Options
   B/C deferred pending measurement).
 - **Episodic evidence stores** — DeepTutor Dynamic Personal Memory
