@@ -65,12 +65,12 @@ Keep `memo.orig` until ≥1 week of clean operation, then delete.
 
 ## Phase 4 — follow-ups (separate decisions)
 
-- [ ] repoint AGENTS.md gates reference → `optmem-v2/extensions/gates.py`,
-      archive `~/projects/optmem-gates` repo (avoid divergence)
-- [ ] canonicalize memo-fts same way (`~/.local/bin/memo-fts` → repo
-      extension) — optional, lower risk
+- [x] repoint AGENTS.md gates reference → `optmem-v2/extensions/gates.py`,
+      archive `~/projects/optmem-gates` repo (avoid divergence) — DONE 2026-12-12
+- [x] canonicalize memo-fts same way (`~/.local/bin/memo-fts` → repo
+      extension) — DONE 2026-12-12 (memo-fts.orig retained)
 - [ ] LICENSE decision (upstream has none — required before publishing)
-- [ ] upstream remote: `git remote add upstream` for future merges
+- [x] upstream remote: origin renamed to `upstream` (fork convention)
 
 ## Status markers
 
