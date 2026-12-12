@@ -76,5 +76,5 @@ Keep `memo.orig` until ≥1 week of clean operation, then delete.
 
 - Phase 1 audit: complete
 - Phase 2 separation: complete (design verified)
-- Phase 3 execution: pending — awaiting user approval
+- Phase 3 execution: **complete 2026-12-12 ~18:30** — backup tarball at ~/.local/share/optmem-backups/, symlink live, all verifications passed
 - Phase 4 follow-ups: pending
