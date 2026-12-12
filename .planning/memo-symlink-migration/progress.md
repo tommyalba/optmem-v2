@@ -16,3 +16,9 @@
   search verified, index now 261); optmem-gates repo marked DEPRECATED
   (commit ef58b96). Remaining: LICENSE decision (user), push to own
   GitHub remote when created.
+- 2026-12-12 ~18:50: LICENSE added (MIT for v2 delta + explicit
+  upstream-provenance note — upstream ships no license, flagged in
+  LICENSE footer + ARCHITECTURE.md). gh authed as tommyalba; repo
+  created PUBLIC: https://github.com/tommyalba/optmem-v2 — origin set,
+  main pushed. Remotes: origin=tommyalba/optmem-v2, upstream=
+  VictorTaelin/OptMem.

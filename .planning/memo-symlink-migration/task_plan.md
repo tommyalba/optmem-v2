@@ -69,7 +69,7 @@ Keep `memo.orig` until ≥1 week of clean operation, then delete.
       archive `~/projects/optmem-gates` repo (avoid divergence) — DONE 2026-12-12
 - [x] canonicalize memo-fts same way (`~/.local/bin/memo-fts` → repo
       extension) — DONE 2026-12-12 (memo-fts.orig retained)
-- [ ] LICENSE decision (upstream has none — required before publishing)
+- [x] LICENSE decision — MIT for v2 delta + upstream note (2026-12-12)
 - [x] upstream remote: origin renamed to `upstream` (fork convention)
 
 ## Status markers
