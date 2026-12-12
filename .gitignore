@@ -2,3 +2,6 @@ anim/node_modules/
 anim/frames/
 anim/shots/
 .DS_Store
+
+# local planning — never publish
+.planning/
