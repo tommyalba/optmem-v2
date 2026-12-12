@@ -25,9 +25,9 @@ log + power-of-two summary tree and adds five layers:
 LOG.txt + TREE          substrate (upstream, unchanged)
         │
    ┌────┴─────────────────────────────────────────┐
-   │ recall      memo recall <regex>  (native)     │ exact, instant,
+   │ recall      memo recall <regex>  (native)    │ exact, instant,
    │             memo-fts search     (extension/) │ BM25-style NL recall
-   │             --semantic           (opt-in)     │
+   │             --semantic           (opt-in)    │
    ├──────────────────────────────────────────────┤
    │ admission   extensions/gates.py              │ deterministic
    │             admit --jev  (advisory)          │ pre-check + typed
@@ -65,10 +65,10 @@ LOG.txt + TREE          substrate (upstream, unchanged)
 
 ## Evidence base
 
-- **Engine evaluation** (`memory-eval`, separate repo): 5 engines ×
+- **Engine evaluation** ([memory-eval](https://github.com/tommyalba/memory-eval), separate repo): 5 engines ×
   synthetic + real-corpus replay, recall@k / MRR / latency. Result:
   lexical cluster .80–.87 r@1; semantic adds r@5 headroom only.
-- **Consolidation ablation** (`optmem-eval`, separate repo): the
+- **Consolidation ablation** ([optmem-eval](https://github.com/tommyalba/optmem-eval), separate repo): the
   boundary-hint + clause-grammar nap prompt vs ablated variants on a
   fixture with known topic boundaries — boundary purity, fact
   retention, cost.
