@@ -62,7 +62,10 @@ def jaccard(a: set, b: set) -> float:
 def admit(text: str) -> tuple[str, list[str]]:
     reasons = []
     t = terms(text)
-    if len(text) > 280:
+    # memo note/import enforce UTF-8 BYTES (memo: n = len(text.encode()));
+    # measure the same unit here or multibyte text passes the gate and
+    # fails at Tier 0.
+    if len(text.encode()) > 280:
         return "SKIP", ["over 280-byte OptMem limit"]
     if len(t) < 3:
         return "SKIP", ["too few content terms to be searchable"]
@@ -353,8 +356,13 @@ def run_probes(suite_path=None, via="both"):
         finally:
             _probe_cleanup(d, old)
     n_hit = sum(r["verdict"] in ("HIT", "PASS", "CLEAN") for r in results)
-    print(f"\n{n_hit}/{len(results)} probes passed")
-    return 0
+    n_skip = sum(r["verdict"] == "SKIP" for r in results)
+    # SKIP means the probe row asserted nothing — vacuous, so it fails too.
+    n_bad = sum(r["verdict"] in ("FAIL", "MISS", "LEAK", "SKIP")
+                for r in results)
+    print(f"\n{n_hit}/{len(results)} probes passed"
+          + (f" ({n_bad} failed, {n_skip} skipped)" if n_bad or n_skip else ""))
+    return 1 if n_bad else 0
 
 
 def main():

@@ -31,7 +31,8 @@ LOG.txt + TREE          substrate (upstream, unchanged)
    ├──────────────────────────────────────────────┤
    │ admission   extensions/gates.py              │ deterministic
    │             admit --jev  (advisory)          │ pre-check + typed
-   │             [fact]/[decision]/[inference]    │ notes
+   │             [fact]/[decision]/[inference]/   │ notes
+   │             [correction]/[skill]/[episode]   │
    ├──────────────────────────────────────────────┤
    │ provenance  src: pointers in notes           │ memory → source
    │             #lo-hi range tags in TREE        │ intra-tree links
@@ -101,7 +102,8 @@ OptMem sits in a growing agent-memory literature. The layers map to:
   formation with explicit-vs-implicit distinction; retrieval checks
   applicability before activating a preference — maps to our admission
   gate: a memory should carry its scope/evidence, not just content;
-  candidate typed-note `scope:` extension, small eval so watch-level).
+  `scope:`/`applies:` declarations implemented in gates.py admit —
+  substitutes for a missing type prefix, never rescues typed penalties).
 - **Structural compression** — E2Mem ([arXiv:2612.05645](https://arxiv.org/abs/2612.05645): semantic-boundary-aware summary
   structure; Option A implemented here as prompt-level hints, Options
   B/C deferred pending measurement).

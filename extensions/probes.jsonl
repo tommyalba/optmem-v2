@@ -13,3 +13,8 @@
 {"id": "admit-status-proposed", "kind": "admit", "note": "[decision] status:proposed we may adopt semantic-default if recall demands it; see arxiv 2611.22179", "expect_verdict": "REVIEW"}
 {"id": "admit-scope-untyped", "kind": "admit", "note": "llama-server on port 8080 must be ensured before aider cells start; scope: local-aider CPU inference runs", "expect_verdict": "ADMIT"}
 {"id": "admit-scope-inference", "kind": "admit", "note": "[inference] groq tail failures may be rate-limit related at 8k TPM; scope: cloud-aider groq provider", "expect_verdict": "REVIEW"}
+{"id": "admit-skill", "kind": "admit", "note": "[skill] fleet-delegate review-class delegations hard-gate on --expect; commit 12e855f added the shim ancestor check", "expect_verdict": "ADMIT"}
+{"id": "admit-episode", "kind": "admit", "note": "[episode] 2026-12-23 codex peer review of optmem-eval found 2 HIGH findings in b2-paired.py", "expect_verdict": "ADMIT"}
+{"id": "admit-applies", "kind": "admit", "note": "port 8080 llama-server health gate waits up to 900s before aider cells start; applies: local-aider seq runs", "expect_verdict": "ADMIT"}
+{"id": "admit-empty-scope", "kind": "admit", "note": "port 8080 llama-server health gate waits 900s before cells start; scope:", "expect_verdict": "REVIEW"}
+{"id": "admit-correction-scope", "kind": "admit", "note": "[correction] ctx 4096 not 8192 is the working local config; scope: no-reset-ab seq runs", "expect_verdict": "REVIEW"}
