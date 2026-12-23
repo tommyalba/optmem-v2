@@ -33,3 +33,4 @@ secrets*.yml
 *.trace
 io-trace*
 ## <<< repo-io-guard
+__pycache__/
