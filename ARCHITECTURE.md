@@ -97,6 +97,11 @@ OptMem sits in a growing agent-memory literature. The layers map to:
   admission gates), MemoDroid ([arXiv:2611.41444](https://arxiv.org/abs/2611.41444): episodic/reflective/strategic layers),
   MemoryBear ([GitHub](https://github.com/SuanmoSuanyangTechnology/MemoryBear): strength-decay forgetting), GistPilot ([arXiv:2611.40860](https://arxiv.org/abs/2611.40860): always-on gist +
   gated retrieval).
+- **Boundary-first admission** — GAPMem ([arXiv:2612.05422](https://arxiv.org/abs/2612.05422): preference memory
+  formation with explicit-vs-implicit distinction; retrieval checks
+  applicability before activating a preference — maps to our admission
+  gate: a memory should carry its scope/evidence, not just content;
+  candidate typed-note `scope:` extension, small eval so watch-level).
 - **Structural compression** — E2Mem ([arXiv:2612.05645](https://arxiv.org/abs/2612.05645): semantic-boundary-aware summary
   structure; Option A implemented here as prompt-level hints, Options
   B/C deferred pending measurement).

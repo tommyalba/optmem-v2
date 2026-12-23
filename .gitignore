@@ -5,3 +5,31 @@ anim/shots/
 
 # local planning — never publish
 .planning/
+
+## >>> repo-io-guard (managed — do not edit inside markers)
+*.log
+*.log.*
+*.vhdx
+*.vhd
+*.iso
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+!.env.dist
+*.pem
+*.key
+*.p12
+credentials*.json
+*token*.json
+secrets*.yaml
+secrets*.yml
+*.trace
+io-trace*
+## <<< repo-io-guard

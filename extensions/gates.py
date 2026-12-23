@@ -79,18 +79,38 @@ def admit(text: str) -> tuple[str, list[str]]:
     if not concrete:
         reasons.append("no concrete artifact, path, number, or id")
 
-    # typed-note conventions (docs/systems/optmem/ARCHITECTURE.md):
-    # [inference] = unverified claim and status:proposed = undecided
-    # decision -> REVIEW. Untyped notes are neutral by design (avoids
-    # REVIEW-flooding legacy usage); [correction] and other status:
-    # values are exempt — they exist to correct the record / prevent
-    # rework.
+    # typed-note conventions (docs/systems/optmem/ARCHITECTURE.md,
+    # Phase 3): [fact]/[decision] take the ADMIT path unchanged;
+    # [inference] (unverified claim), [correction] (amends the record —
+    # worth a human glance before it propagates), and notes with NO
+    # recognized type prefix all default to REVIEW. [skill]/[episode]
+    # are recognized types and stay neutral. status: and src: tokens
+    # are RECOGNIZED provenance/claim-status markers, not gated on
+    # their own — except status:proposed, which marks an undecided
+    # decision and stays a REVIEW trigger. Advisory only: REVIEW never
+    # blocks the write.
     mtype = re.match(r"\s*\[(fact|decision|inference|correction|skill|"
                      r"episode)\]", text, re.I)
-    if mtype and mtype.group(1).lower() == "inference":
+    mname = mtype.group(1).lower() if mtype else None
+    if mname == "inference":
         reasons.append("typed [inference] — unverified claim")
+    elif mname == "correction":
+        reasons.append("typed [correction] — amends the record; "
+                       "verify before relying")
     if re.search(r"\bstatus:\s*proposed\b", text, re.I):
         reasons.append("status:proposed — decision not yet adopted")
+
+    # GAPMem-inspired applicability signal (arXiv:2612.05422): a note
+    # may declare where it applies via `scope: <context>` or
+    # `applies: <context>`. Presence is a positive, deterministic
+    # signal: it substitutes for a missing type prefix (boundary-first
+    # admission — the memory carries its context, not just content),
+    # but does NOT rescue [inference]/[correction] or other penalties.
+    scoped = bool(re.search(r"\b(?:scope|applies):\s*\S+", text, re.I))
+    if mname is None and not scoped:
+        reasons.append("no recognized type prefix "
+                       "([fact]/[decision]/[inference]/[correction]) "
+                       "and no scope:/applies: declaration")
 
     # dedup: pull recall hits on the rarest terms
     keys = sorted(t, key=len, reverse=True)[:4]
@@ -294,6 +314,21 @@ def run_probes(suite_path=None, via="both"):
         seeds += p.get("distractors", [])
         d, old = _probe_store(seeds)
         try:
+            if p.get("kind") == "admit":
+                # admission-gate probe: deterministic verdict check,
+                # independent of --via (admit never calls find/recall
+                # budget paths, only memo recall for dedup).
+                verdict, reasons = admit(p["note"])
+                want = p.get("expect_verdict")
+                ok = verdict == want if want else True
+                results.append({"id": pid, "kind": "admit",
+                                "verdict": "PASS" if ok else "FAIL",
+                                "got": verdict, "want": want,
+                                "reasons": reasons})
+                print(f"{'PASS' if ok else 'FAIL':4} {pid:24} admit "
+                      f"({verdict}" +
+                      (f"; {'; '.join(reasons)})" if reasons else ")"))
+                continue
             surfaces = []
             if via in ("both", "recall"):
                 surfaces.append(recall_budgeted(p["query"]))
@@ -317,8 +352,8 @@ def run_probes(suite_path=None, via="both"):
             print(f"{verdict:4} {pid:24} {p.get('kind','?')}")
         finally:
             _probe_cleanup(d, old)
-    n_hit = sum(r["verdict"] == "HIT" for r in results)
-    print(f"\n{n_hit}/{len(results)} probes surfaced the governing memory")
+    n_hit = sum(r["verdict"] in ("HIT", "PASS", "CLEAN") for r in results)
+    print(f"\n{n_hit}/{len(results)} probes passed")
     return 0
 
 
