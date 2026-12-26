@@ -482,11 +482,39 @@ def _boundary_hints(entries):
     return hints
 
 
+def usage_counts(d):
+    """Retrieval count per memory id from USAGE.log (recall telemetry).
+    Raw counts, no decay — v0 prototype for nap-survival markers."""
+    counts = {}
+    try:
+        with open(os.path.join(d, "USAGE.log")) as f:
+            for line in f:
+                parts = line.rstrip("\n").split("\t")
+                if len(parts) != 2:
+                    continue
+                for i in parts[1].split(","):
+                    if i:
+                        try:
+                            counts[int(i)] = counts.get(int(i), 0) + 1
+                        except ValueError:
+                            pass
+    except OSError:
+        pass
+    return counts
+
+
 def nap_prompt(d, lo, hi, left):
     hints = []
+    use = usage_counts(d) if os.environ.get("MEMO_NAP_MARKERS") else {}
     if hi - lo <= RAW_MAX:
         entries = log_slice(d, lo, hi)
-        body = "\n".join("  #%d %s %s" % e for e in entries)
+        if use:
+            body = "\n".join(
+                "  #%d %s %s%s" % (e[0], e[1], e[2],
+                                  "   †×%d" % use[e[0]] if use.get(e[0]) else "")
+                for e in entries)
+        else:
+            body = "\n".join("  #%d %s %s" % e for e in entries)
         hints = _boundary_hints(entries)
     else:
         mid, halves = (lo + hi) // 2, []
@@ -503,11 +531,14 @@ def nap_prompt(d, lo, hi, left):
     tail = "" if not left else "\n%s after this one." % (
         "1 compression remains" if left == 1 else
         "%d compressions remain" % left)
+    note = ("Entries tagged †×N were returned by past `memo recall` "
+            "calls — retrieval is evidence of use; weigh them "
+            "accordingly.\n" if use else "")
     return ("Compress memories #%d-%d into one line of at most %d bytes.\n"
             "Keep what has lasting effect, drop what does not. Invent "
             "nothing. Before writing, run `%s recall <regex>` on the "
             "block's key terms: merge with what is already known elsewhere "
-            "instead of restating it.\n"
+            "instead of restating it.\n%s"
             "Respect semantic boundaries: if the block covers distinct "
             "topics, give each topic its own clause separated by ';' — "
             "never blend unrelated items into one vague summary. When "
@@ -516,7 +547,7 @@ def nap_prompt(d, lo, hi, left):
             "blocks need no tags.\n\n"
             "%s\n%s%s\n"
             "Run: %s nap %d-%d \"<your line>\""
-            % (lo, hi - 1, ENTRY_CHARS, ME, body,
+            % (lo, hi - 1, ENTRY_CHARS, ME, note, body,
                ("\n" + "\n".join(hints)) if hints else "", tail,
                ME, lo, hi - 1))
 
@@ -794,6 +825,17 @@ def cmd_recall(d, args):
               % (len(out), plural(hits, "match")))
     else:
         print("%s." % plural(hits, "match"))
+    # Retrieval telemetry for nap-survival markers: ids only, no query or
+    # text — which memories were actually delivered to the agent.
+    try:
+        ids = [m.group(1) for l in out
+               for m in [re.match(r"#(\d+)", l)] if m]
+        if ids:
+            with open(os.path.join(d, "USAGE.log"), "a") as uf:
+                uf.write(datetime.date.today().isoformat() + "\t" +
+                         ",".join(ids) + "\n")
+    except OSError:
+        pass
 
 
 def cmd_zoom(d, args):
