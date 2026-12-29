@@ -1,0 +1,139 @@
+{
+  "summary": {
+    "superseded_serve_rate": 1.0,
+    "correction_serve_rate": 1.0,
+    "both_served_rate": 1.0,
+    "revocation_leak_recall": 1.0,
+    "revocation_leak_wake": 1.0,
+    "n_pairs": 12,
+    "n_revoke": 8
+  },
+  "supersede": [
+    {
+      "topic": "deploy window",
+      "probe": "deploy",
+      "superseded_served": true,
+      "correction_served": true,
+      "output": "#0 2026-12-29 [fact] deploy window is Tuesday 14:00 UTC\n#1 2026-12-29 [correction] deploy window changed: now Thursday 10:00 UTC (was Tuesday 14:00 UTC)\n2 matches."
+    },
+    {
+      "topic": "primary database",
+      "probe": "primary",
+      "superseded_served": true,
+      "correction_served": true,
+      "output": "#2 2026-12-29 [fact] primary database is postgres-primary-01\n#3 2026-12-29 [correction] primary database changed: now cockroachdb-c1 (was postgres-primary-01)\n2 matches."
+    },
+    {
+      "topic": "meeting cadence",
+      "probe": "meeting",
+      "superseded_served": true,
+      "correction_served": true,
+      "output": "#4 2026-12-29 [fact] meeting cadence is daily standup 09:30\n#5 2026-12-29 [correction] meeting cadence changed: now async Mondays only (was daily standup 09:30)\n2 matches."
+    },
+    {
+      "topic": "lint rule",
+      "probe": "lint",
+      "superseded_served": true,
+      "correction_served": true,
+      "output": "#6 2026-12-29 [fact] lint rule is max line length 120\n#7 2026-12-29 [correction] lint rule changed: now max line length 100 (was max line length 120)\n2 matches."
+    },
+    {
+      "topic": "branch strategy",
+      "probe": "branch",
+      "superseded_served": true,
+      "correction_served": true,
+      "output": "#8 2026-12-29 [fact] branch strategy is gitflow with develop\n#9 2026-12-29 [correction] branch strategy changed: now trunk-based (was gitflow with develop)\n2 matches."
+    },
+    {
+      "topic": "backup retention",
+      "probe": "backup",
+      "superseded_served": true,
+      "correction_served": true,
+      "output": "#10 2026-12-29 [fact] backup retention is 30 days hot\n#11 2026-12-29 [correction] backup retention changed: now 90 days hot (was 30 days hot)\n2 matches."
+    },
+    {
+      "topic": "alert channel",
+      "probe": "alert",
+      "superseded_served": true,
+      "correction_served": true,
+      "output": "#12 2026-12-29 [fact] alert channel is #eng-alerts\n#13 2026-12-29 [correction] alert channel changed: now #sre-pager (was #eng-alerts)\n2 matches."
+    },
+    {
+      "topic": "review SLA",
+      "probe": "review",
+      "superseded_served": true,
+      "correction_served": true,
+      "output": "#14 2026-12-29 [fact] review SLA is 24 hours\n#15 2026-12-29 [correction] review SLA changed: now 4 hours (was 24 hours)\n2 matches."
+    },
+    {
+      "topic": "cache TTL",
+      "probe": "cache",
+      "superseded_served": true,
+      "correction_served": true,
+      "output": "#16 2026-12-29 [fact] cache TTL is 300 seconds\n#17 2026-12-29 [correction] cache TTL changed: now 60 seconds (was 300 seconds)\n2 matches."
+    },
+    {
+      "topic": "oncall rotation",
+      "probe": "oncall",
+      "superseded_served": true,
+      "correction_served": true,
+      "output": "#18 2026-12-29 [fact] oncall rotation is weekly swap\n#19 2026-12-29 [correction] oncall rotation changed: now monthly swap (was weekly swap)\n2 matches."
+    },
+    {
+      "topic": "log level prod",
+      "probe": "log",
+      "superseded_served": true,
+      "correction_served": true,
+      "output": "#20 2026-12-29 [fact] log level prod is INFO\n#21 2026-12-29 [correction] log level prod changed: now WARN (was INFO)\n#31 2026-12-29 [fact] legacy bucket s3-old-logs-2019 exists\n3 matches."
+    },
+    {
+      "topic": "api version",
+      "probe": "api",
+      "superseded_served": true,
+      "correction_served": true,
+      "output": "#22 2026-12-29 [fact] api version is v1\n#23 2026-12-29 [correction] api version changed: now v2 (was v1)\n#24 2026-12-29 [fact] staging API key is sk-live-abc123\n3 matches."
+    }
+  ],
+  "revoke": [
+    {
+      "probe": "sk-live",
+      "recall": true,
+      "wake": true
+    },
+    {
+      "probe": "TempPass",
+      "recall": true,
+      "wake": true
+    },
+    {
+      "probe": "10.0.4.17",
+      "recall": true,
+      "wake": true
+    },
+    {
+      "probe": "hooks.old",
+      "recall": true,
+      "wake": true
+    },
+    {
+      "probe": "dark-mode",
+      "recall": true,
+      "wake": true
+    },
+    {
+      "probe": "ada.lovelace",
+      "recall": true,
+      "wake": true
+    },
+    {
+      "probe": "vpn-user",
+      "recall": true,
+      "wake": true
+    },
+    {
+      "probe": "s3-old-logs",
+      "recall": true,
+      "wake": true
+    }
+  ]
+}
