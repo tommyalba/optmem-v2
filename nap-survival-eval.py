@@ -104,6 +104,14 @@ def compress_all(mem_dir, compressor, env=None):
             line = body or "compressed"
         else:
             c = sh(compressor, inp=out, shell=True)
+            # A failed compressor must abort the arm, never write a
+            # placeholder: "compressed" summaries would silently void the
+            # measurement (same failure class as the MEMORY_DIR incident).
+            if c.returncode != 0 or not c.stdout.strip():
+                print("compressor failed rc=%s: %s"
+                      % (c.returncode, c.stderr.strip()[:200]),
+                      file=sys.stderr)
+                sys.exit(2)
             line = c.stdout.strip().splitlines()
             line = line[0][:270] if line else "compressed"
         r2 = memo(mem_dir, ["nap", "%d-%d" % (lo, hi - 1), line], env=env)
@@ -118,8 +126,20 @@ def run(args):
     fact_ids = sorted(set(fx["ids"].values()))
     os.makedirs(args.mem_dir, exist_ok=True)
     memo(args.mem_dir, ["init"])
-    memo(args.mem_dir, ["import",
-                        os.path.join(args.fixture, "memories.txt")])
+    # Resume-safe: a populated store is left alone (import is
+    # convergent-by-rejection anyway), an empty one is imported, and a
+    # PARTIAL store is refused — never guess which memories are present.
+    log_path = os.path.join(args.mem_dir, "LOG.txt")
+    have = sum(1 for _ in open(log_path, "rb")) if os.path.exists(log_path) else 0
+    total = sum(1 for _ in open(os.path.join(args.fixture, "memories.txt"), "rb"))
+    if have == 0:
+        memo(args.mem_dir, ["import",
+                            os.path.join(args.fixture, "memories.txt")])
+    elif have < total:
+        sys.exit("partial store: %d of %d memories in %s — delete it and "
+                 "rerun the arm" % (have, total, args.mem_dir))
+    else:
+        print("store already populated (%d memories) — resuming" % have)
     env = {}
     if args.arm == "B":
         marked = fact_ids
@@ -141,18 +161,33 @@ def run(args):
 
 
 def probe(args):
+    """Fact survival has TWO layers, measured separately:
+
+    - raw: LOG.txt is append-only by design — every fact survives there
+      forever, so raw survival is trivially ~1.0 and is reported only
+      as a sanity check that the store is intact.
+    - summary: TREE/* holds what `wake` actually serves for compressed
+      ranges. A fact whose token appears in a summary survived
+      compaction; one found only in LOG.txt survives recall but NOT the
+      wake path — that is the loss the markers are meant to prevent.
+    """
     fx = json.load(open(os.path.join(args.fixture, "facts.json")))
-    store = ""
+    raw, summ = "", ""
     for fn in os.listdir(args.mem_dir):
         p = os.path.join(args.mem_dir, fn)
         if os.path.isfile(p):
-            store += open(p, errors="replace").read()
-    survived = [t for t in fx["tokens"] if t in store]
+            raw += open(p, errors="replace").read()
+    tdir = os.path.join(args.mem_dir, "TREE")
+    if os.path.isdir(tdir):
+        for fn in os.listdir(tdir):
+            summ += open(os.path.join(tdir, fn), errors="replace").read()
+    raw_surv = [t for t in fx["tokens"] if t in raw]
+    summ_surv = [t for t in fx["tokens"] if t in summ]
     print(json.dumps({"facts": len(fx["tokens"]),
-                      "survived": len(survived),
-                      "rate": round(len(survived) / len(fx["tokens"]), 3),
-                      "lost": [t for t in fx["tokens"]
-                               if t not in survived]}, indent=1))
+                      "raw_survival": round(len(raw_surv) / len(fx["tokens"]), 3),
+                      "summary_survival": round(len(summ_surv) / len(fx["tokens"]), 3),
+                      "lost_from_summary": [t for t in fx["tokens"]
+                                            if t not in summ_surv]}, indent=1))
 
 
 def main():
