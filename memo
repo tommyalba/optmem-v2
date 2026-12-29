@@ -202,8 +202,12 @@ def write_config(d, over):
     for k, (default, what) in KNOBS.items():
         out.append("%-2s%-12s = %-6d # %s"
                    % ("" if k in over else "# ", k, over.get(k, default), what))
-    with open(os.path.join(d, "config"), "w", encoding="utf-8") as f:
+    # tmp + rename: a crash mid-write must never leave a torn config that
+    # the next boot parses as authoritative.
+    tmp = os.path.join(d, ".config.tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
         f.write("\n".join(out) + "\n")
+    os.replace(tmp, os.path.join(d, "config"))
 
 
 def log_path(d):

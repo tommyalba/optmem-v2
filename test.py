@@ -608,7 +608,93 @@ check(fingerprint(d) == before, "init modified an existing memory")
 r = run("wake")
 check(r.stdout.rstrip().endswith("You are awake."), "wake broke after re-init")
 
+# ---- idempotence: operations must converge, not accumulate -------------
+# (principle: derive each step from current state; re-running is safe)
+d3 = tempfile.mkdtemp(prefix="optmem-idem-")
+run("init", store=d3)
+run("note", "alpha memory one", store=d3)
+run("note", "beta memory two", store=d3)
+# nap the only possible block, then resubmit it: must be a no-op
+r = run("nap", store=d3)
+bid = nap_id(r.stdout)
+check(bid is not None, "no nap offered on a 2-memory store")
+run("nap", bid, "alpha+beta summary", store=d3)
+# tree size helper is bound to d; measure via files directly
+def tsize(store):
+    t = 0
+    td = os.path.join(store, "TREE")
+    for fn in os.listdir(td):
+        t += os.path.getsize(os.path.join(td, fn))
+    return t
+before_t = tsize(d3)
+r = run("nap", bid, "second submission", store=d3)
+# fully-compressed store: pending() is empty so the resubmit exits via
+# "Nothing left to compress"; a partially-compressed one says "already
+# settled". Both are no-ops — the invariant is that NOTHING was written.
+check(r.returncode == 0 and ("already settled" in r.stdout
+                             or "Nothing left to compress" in r.stdout),
+      "resubmitted nap was not a no-op: " + r.stdout + r.stderr)
+check(tsize(d3) == before_t, "resubmitted nap changed the tree")
+# forget is convergent: second forget of the same block is a clean refusal
+r = run("forget", bid, store=d3)
+check(r.returncode == 0, "forget failed: " + r.stderr)
+logsz3 = os.path.getsize(os.path.join(d3, "LOG.txt"))
+r = run("forget", bid, store=d3)
+check(r.returncode == 1 and "No summary" in r.stderr,
+      "double forget did not refuse cleanly: " + r.stdout + r.stderr)
+check(os.path.getsize(os.path.join(d3, "LOG.txt")) == logsz3,
+      "forget touched the log")
+# import is convergent-by-rejection: a second import of the same dated
+# file must fail on date ordering, never duplicate memories
+imp = os.path.join(d3, "imp.txt")
+with open(imp, "w") as f:
+    f.write("2027-01-01 historical fact one\n2027-01-02 historical fact two\n")
+r1 = run("import", imp, store=d3)
+r2 = run("import", imp, store=d3)
+check(r1.returncode == 0, "first import failed: " + r1.stderr)
+check(r2.returncode == 1, "re-import was not rejected: " + r2.stdout + r2.stderr)
+check(r2.stderr.find("precedes") >= 0 or "date" in r2.stderr.lower(),
+      "re-import failed for the wrong reason: " + r2.stderr)
+
+# ---- known bugs (XFAIL): the S0 baseline failures ----------------------
+# These state the DESIRED contract, not current behavior. xfail() counts
+# separately: XFAIL while the bug lives, XPASS the day it is fixed —
+# promote the check (make it a plain check()) when that happens.
+xf, xpass = 0, 0
+
+
+def xfail(cond, msg, bug):
+    global xf, xpass
+    if cond:
+        xpass += 1
+        print("XPASS (bug fixed — promote me): " + msg)
+    else:
+        xf += 1
+        print("XFAIL [%s]: %s" % (bug, msg))
+
+
+run("note", "[fact] deploy window is ZXQ-OLD", store=d3)
+run("note", "[correction] deploy window is ZXQ-NEW (was ZXQ-OLD)", store=d3)
+rec = run("recall", "deploy", store=d3).stdout
+# S1 contract: a superseded value may be served only WITH an explicit
+# demotion marker — never bare, indistinguishable from current truth.
+demoted = any(w in rec.lower() for w in
+              ("supersed", "retract", "obsolete", "stale", "outdated"))
+xfail("ZXQ-OLD" not in rec or demoted,
+      "recall serves a superseded value with no demotion marker",
+      "S0/S1 superseded-serve=100%")
+# S5 contract: a retraction verb exists and recall/wake honor it.
+has_retract = "retract" in cli.COMMANDS
+rr = run("retract", "0", "no longer true", store=d3) if has_retract \
+    else Result(1, "", "no retract command")
+gone = run("recall", "ZXQ-OLD", store=d3).stdout
+wake3 = run("wake", store=d3).stdout
+xfail(rr.returncode == 0 and "ZXQ-OLD" not in gone and "ZXQ-OLD" not in wake3,
+      "no working revocation verb: retract missing or content still served",
+      "S0/S5 revocation-leak=100%")
+
+shutil.rmtree(d3)
 shutil.rmtree(d2)
 shutil.rmtree(d)
-print("\n%d passed, %d failed" % (ok, fail))
-sys.exit(1 if fail else 0)
+print("\n%d passed, %d failed, %d xfail, %d xpass" % (ok, fail, xf, xpass))
+sys.exit(1 if fail or xpass else 0)
