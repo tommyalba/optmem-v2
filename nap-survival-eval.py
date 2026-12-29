@@ -117,7 +117,7 @@ def compress_all(mem_dir, compressor, env=None):
         r2 = memo(mem_dir, ["nap", "%d-%d" % (lo, hi - 1), line], env=env)
         if r2.returncode != 0:
             print("nap failed: %s" % r2.stderr, file=sys.stderr)
-            return prompts
+            sys.exit(3)
     return prompts
 
 
@@ -132,13 +132,24 @@ def run(args):
     log_path = os.path.join(args.mem_dir, "LOG.txt")
     have = sum(1 for _ in open(log_path, "rb")) if os.path.exists(log_path) else 0
     total = sum(1 for _ in open(os.path.join(args.fixture, "memories.txt"), "rb"))
+    stamp = os.path.join(args.mem_dir, ".fixture-sha")
+    fsha = __import__("hashlib").sha256(
+        open(os.path.join(args.fixture, "memories.txt"), "rb").read()
+    ).hexdigest()[:16]
     if have == 0:
         memo(args.mem_dir, ["import",
                             os.path.join(args.fixture, "memories.txt")])
+        with open(stamp, "w") as f:
+            f.write(fsha + "\n")
     elif have < total:
         sys.exit("partial store: %d of %d memories in %s — delete it and "
                  "rerun the arm" % (have, total, args.mem_dir))
     else:
+        have_sha = open(stamp).read().strip() if os.path.exists(stamp) else ""
+        if have_sha != fsha:
+            sys.exit("store %s was built from a different fixture "
+                     "(stamp %s != %s) — use a fresh --mem-dir"
+                     % (args.mem_dir, have_sha or "none", fsha))
         print("store already populated (%d memories) — resuming" % have)
     env = {}
     if args.arm == "B":
