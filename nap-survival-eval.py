@@ -41,11 +41,11 @@ MEMO = os.path.expanduser("~/.optmem/memo")
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
-def sh(args, env=None, inp=None):
+def sh(args, env=None, inp=None, shell=False):
     e = dict(os.environ)
     if env:
         e.update(env)
-    return subprocess.run(args, env=e, input=inp,
+    return subprocess.run(args, env=e, input=inp, shell=shell,
                           capture_output=True, text=True)
 
 

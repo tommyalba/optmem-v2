@@ -22,6 +22,7 @@ except ImportError:
     fcntl = None  # Windows has no fcntl; we fall back to msvcrt below
 import os
 import re
+import signal
 import sys
 from collections import deque
 
@@ -488,8 +489,12 @@ def _boundary_hints(entries):
 
 def usage_counts(d):
     """Retrieval count per memory id from USAGE.log (recall telemetry).
-    Raw counts, no decay — v0 prototype for nap-survival markers."""
+    Raw counts, no decay — v0 prototype for nap-survival markers.
+    Ids are positions: anything >= log_len is stale and ignored, so a
+    USAGE.log that outlives a rebuilt log can never mark the wrong
+    memory."""
     counts = {}
+    top = log_len(d)
     try:
         with open(os.path.join(d, "USAGE.log")) as f:
             for line in f:
@@ -499,7 +504,9 @@ def usage_counts(d):
                 for i in parts[1].split(","):
                     if i:
                         try:
-                            counts[int(i)] = counts.get(int(i), 0) + 1
+                            n = int(i)
+                            if n < top:
+                                counts[n] = counts.get(n, 0) + 1
                         except ValueError:
                             pass
     except OSError:
@@ -728,7 +735,15 @@ def cmd_note(d, args):
         die("usage: %s note \"<one line, at most %d bytes>\""
             % (ME, ENTRY_CHARS))
     text = check(args[0])
-    i = log_append(d, [(datetime.date.today().isoformat(), text)])
+    today = datetime.date.today().isoformat()
+    # Dates are advisory (position is identity), but a clock that moved
+    # backwards would silently break import's ordering invariant — warn.
+    if log_len(d):
+        last = log_get(d, log_len(d) - 1)[1]
+        if today < last:
+            print("warning: %s precedes the last memory's date %s; "
+                  "check the clock." % (today, last), file=sys.stderr)
+    i = log_append(d, [(today, text)])
     print("Saved as #%d." % i)
     nap = next_nap(d, i + 1)
     if nap:
@@ -803,6 +818,8 @@ def cmd_forget(d, args):
 def cmd_recall(d, args):
     if len(args) != 1:
         die("usage: %s recall <regex>" % ME)
+    if len(args[0].encode()) > 500:
+        die("pattern too long: %d bytes, max 500." % len(args[0].encode()))
     try:
         pat = re.compile(args[0], re.I)
     except re.error as e:
@@ -810,16 +827,30 @@ def cmd_recall(d, args):
     # One pass, keeping only the newest matches that fit the cap `wake`
     # respects -- a vague regex matches the whole log, and the whole log does
     # not fit in a harness's output or in memory.
+    # The pattern is agent-supplied: a catastrophic-backtracking regex
+    # would hang the scan forever, so POSIX gets a hard 30s budget.
     hits, out, size = 0, deque(), 0
-    for e in log_scan(d):
-        line = "#%d %s %s" % e
-        if not pat.search(line):
-            continue
-        hits += 1
-        out.append(line)
-        size += len(line.encode()) + 1
-        while size > PART_CHARS:
-            size -= len(out.popleft().encode()) + 1
+    alarm = hasattr(signal, "SIGALRM")
+    if alarm:
+        def _boom(*_):
+            raise TimeoutError
+        signal.signal(signal.SIGALRM, _boom)
+        signal.alarm(30)
+    try:
+        for e in log_scan(d):
+            line = "#%d %s %s" % e
+            if not pat.search(line):
+                continue
+            hits += 1
+            out.append(line)
+            size += len(line.encode()) + 1
+            while size > PART_CHARS:
+                size -= len(out.popleft().encode()) + 1
+    except TimeoutError:
+        die("regex scan timed out after 30s — simplify the pattern.")
+    finally:
+        if alarm:
+            signal.alarm(0)
     if not hits:
         print("No match.")
         return
