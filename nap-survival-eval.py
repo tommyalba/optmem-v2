@@ -19,6 +19,16 @@ summary line on stdout, e.g.:
 A trivially weak builtin ('head') exists for plumbing tests only —
 it is NOT a valid experimental arm.
 
+Reproduce (fixture is deterministic, seed 42):
+  python3 nap-survival-eval.py build --out /tmp/nap-eval/fixture
+  # llama-server on :8080 serving a local GGUF, then per arm A|B|C:
+  python3 nap-survival-eval.py run --arm A --fixture /tmp/nap-eval/fixture \
+      --mem-dir /tmp/nap-eval/mem-A --compressor ./compress-llama.py
+  python3 nap-survival-eval.py probe --mem-dir /tmp/nap-eval/mem-A \
+      --fixture /tmp/nap-eval/fixture
+compress-llama.py is the reference compressor: OpenAI-compatible
+chat/completions against llama-server, thinking disabled.
+
 Subcommands:
   build  --out DIR [--facts 24 --noise 96]   write fixture files
   run    --arm A|B|C --fixture DIR --mem-dir DIR --compressor CMD
