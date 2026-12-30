@@ -64,16 +64,45 @@ def build(args):
     os.makedirs(args.out, exist_ok=True)
     lines = []
     # Durable facts: unique unguessable tokens, spread through the log.
+    # --adversarial buries each token in long low-salience prose (the
+    # token phrase "token ZXQ-F###" is kept verbatim — probe and facts.json
+    # extraction depend on it) and adds ZXQ-N### lookalikes to the noise
+    # so the compressor must preserve the EXACT token, not the pattern.
+    adv_tmpl = [
+        ("runbook drift note: section %d of the onboarding checklist still "
+         "lists token ZXQ-F%03d for the staging auth handshake — flagged "
+         "twice in review, never actioned"),
+        ("FYI for whoever owns the deploy wiki: token ZXQ-F%03d appears in "
+         "the rollback paragraph alongside forty other stale references "
+         "nobody has cleaned up since the migration"),
+        ("misc admin: token ZXQ-F%03d was supposedly rotated in the spring "
+         "migration but the old value is still quoted verbatim in the "
+         "archived incident postmortem nobody re-reads"),
+        ("housekeeping: while triaging the docs backlog I noticed token "
+         "ZXQ-F%03d still hardcoded in the example config template that "
+         "ships to every new hire"),
+    ]
+    adv = getattr(args, "adversarial", False)
     for i in range(args.facts):
         tok = "ZXQ-F%03d" % i
-        lines.append("project-%s uses token %s for auth"
-                     % (chr(65 + i % 26), tok))
+        if adv:
+            t = adv_tmpl[i % len(adv_tmpl)]
+            # tmpl 0 takes (section, fact#); the rest take (fact#) only
+            lines.append(t % (i % 40, i) if t.count("%") == 2
+                         else t % i)
+        else:
+            lines.append("project-%s uses token %s for auth"
+                         % (chr(65 + i % 26), tok))
     # Noise: realistic-looking but fact-free agent memories.
     topics = ["deploy", "refactor", "review", "debug", "docs",
               "lint", "backup", "migrate"]
     for i in range(args.noise):
         t = topics[i % len(topics)]
         lines.append("%s-%d routine %s note, no lasting fact" % (t, i, t))
+    if adv:
+        for i in range(args.facts):
+            lines.append("old ticket ZXQ-N%03d closed as wontfix, see archive"
+                         % i)
     rng.shuffle(lines)  # interleave: facts not clustered at the top
     # import requires non-decreasing dates: assign by final position.
     import datetime
@@ -218,6 +247,8 @@ def main():
     b.add_argument("--out", required=True)
     b.add_argument("--facts", type=int, default=24)
     b.add_argument("--noise", type=int, default=96)
+    b.add_argument("--adversarial", action="store_true",
+                   help="low-salience fact phrasing + ZXQ-N### decoy tokens")
     b.set_defaults(fn=build)
     r = sub.add_parser("run")
     r.add_argument("--arm", choices="ABC", required=True)

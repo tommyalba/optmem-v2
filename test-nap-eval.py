@@ -154,6 +154,28 @@ check(len(mc) == len(fact_ids) and not (mc & fact_ids),
       % (len(mc), sorted(mc & fact_ids)))
 check(len(mc) <= n_total, "arm C marked more ids than memories exist")
 
+# ---- 5. adversarial fixture ------------------------------------------------
+# --adversarial must still produce probe-compatible facts: every fact
+# token extractable via the "token ZXQ-" convention, and ZXQ-N### decoys
+# must never collide with a fact token (probe does substring matching).
+FXA = os.path.join(WORK, "fixture-adv")
+evl.build(ns(out=FXA, facts=4, noise=8, adversarial=True))
+fxa = json.load(open(os.path.join(FXA, "facts.json")))
+check(len(fxa["tokens"]) == 4, "adversarial build lost facts: %s"
+      % fxa["tokens"])
+mems = open(os.path.join(FXA, "memories.txt")).read()
+check(all("token " + t in mems for t in fxa["tokens"]),
+      "adversarial fact token not in 'token <tok>' form")
+decoys = [l for l in mems.splitlines() if "ZXQ-N" in l]
+check(len(decoys) == 4, "adversarial decoy count wrong: %d" % len(decoys))
+check(not any(t in l for l in mems.splitlines() if "ZXQ-N" in l
+              for t in fxa["tokens"]),
+      "decoy line contains a fact token")
+# every memories.txt line still carries a parseable "token ZXQ-F" fact or
+# is noise/decoy — facts.json ids must point at real lines
+check(all(isinstance(i, int) for i in fxa["ids"].values()),
+      "adversarial facts.json ids not ints")
+
 shutil.rmtree(WORK, ignore_errors=True)
 print("\n%d passed, %d failed" % (ok, fail))
 sys.exit(1 if fail else 0)
